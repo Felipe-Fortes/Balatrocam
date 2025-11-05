@@ -52,8 +52,45 @@ model = models.Sequential([
 
 model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
-# Treinar
-model.fit(train_data, validation_data=val_data, epochs=10)
+# --- Preparar callbacks e pesos de classe ---
+from tensorflow.keras.callbacks import ModelCheckpoint, EarlyStopping, ReduceLROnPlateau, CSVLogger
+from collections import Counter
 
-# Salvar o modelo treinado
-model.save("C:\\Users\\casto\\OneDrive\\Área de Trabalho\\Codes\\BalatroCam\\models\\card_classifier_model.h5")
+try:
+    counts = Counter(train_data.classes)
+    total = sum(counts.values())
+    num_classes = train_data.num_classes
+    class_weights = {i: total / (num_classes * counts.get(i, 1)) for i in range(num_classes)}
+except Exception:
+    class_weights = None
+
+checkpoint_path = os.path.join(models_dir, "card_classifier_model_best.h5")
+csv_log_path = os.path.join(models_dir, "training_log.csv")
+
+callbacks = [
+    ModelCheckpoint(checkpoint_path, monitor='val_loss', save_best_only=True, verbose=1),
+    EarlyStopping(monitor='val_loss', patience=6, restore_best_weights=True, verbose=1),
+    ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=3, verbose=1),
+    CSVLogger(csv_log_path)
+]
+
+# Treinar
+history = model.fit(
+    train_data,
+    validation_data=val_data,
+    epochs=30,
+    callbacks=callbacks,
+    class_weight=class_weights
+)
+
+# Salvar o modelo final (e manter o melhor salvo pelo ModelCheckpoint)
+final_model_path = os.path.join(models_dir, "card_classifier_model.h5")
+model.save(final_model_path)
+
+# Salvar o histórico de treino como JSON (opcional, fácil para plotagens)
+try:
+    history_path = os.path.join(models_dir, "training_history.json")
+    with open(history_path, 'w', encoding='utf-8') as fh:
+        json.dump(history.history, fh, ensure_ascii=False, indent=2)
+except Exception:
+    pass

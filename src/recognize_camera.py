@@ -45,7 +45,7 @@ if os.path.exists(CLASS_INDICES_PATH):
         classes[int(idx)] = label
 else:
     # fallback: rótulos genéricos (pode não corresponder ao modelo treinado)
-    classes = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
+    classes = ["B_joker", "R_joker", "J_spades", "K_spades", "Q_spades",]
 
 # Iniciar webcam
 cap = cv2.VideoCapture(0)
@@ -95,8 +95,16 @@ while True:
 
             card_resized = cv2.resize(warp, (128, 128))
 
+            # Converter BGR -> RGB para corresponder ao pipeline do ImageDataGenerator
+            # (Keras/TensorFlow load_img usa RGB; OpenCV carrega BGR por padrão)
+            try:
+                card_rgb = cv2.cvtColor(card_resized, cv2.COLOR_BGR2RGB)
+            except Exception:
+                # se por algum motivo a conversão falhar, fallback para a imagem original
+                card_rgb = card_resized
+
             # Preprocessar imagem para o modelo
-            img_array = image.img_to_array(card_resized)
+            img_array = image.img_to_array(card_rgb)
             img_array = np.expand_dims(img_array, axis=0)
             img_array = img_array / 255.0
 

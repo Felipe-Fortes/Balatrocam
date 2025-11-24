@@ -73,6 +73,3 @@ python src\recognize_camera.py
 ## Problemas comuns
 - "ImportError: DLL load failed" ao importar TensorFlow: geralmente problemas de compatibilidade com CUDA/cuDNN ou arquitetura do Python (use Python 64-bit).
 - Câmera não abre: verifique se outra aplicação não está usando a webcam.
-
-## Contato
-Se quiser, posso automatizar outras melhorias (suavização temporal no `recognize_camera.py`, substituição por Transfer Learning no `train_model.py`, etc.).
